@@ -10,7 +10,7 @@ The AI4I classifier does **not** predict whether a machine will fail in a future
 
 ## Dataset and attribution
 
-The bundled `ai4i2020.csv` is the [UCI AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i). UCI describes it as synthetic and provides 10,000 records. The dataset is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); attribute the dataset to the UCI Machine Learning Repository and cite the dataset page when redistributing or presenting it.
+The `ai4i2020.csv` file used for training (not included in the repository; place it in the project folder to retrain) is the [UCI AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i). UCI describes it as synthetic and provides 10,000 records. The dataset is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); attribute the dataset to the UCI Machine Learning Repository and cite the dataset page when redistributing or presenting it.
 
 Because labels and measurements are synthetic, results are evidence about this dataset and its label-generation process. They do not establish performance on real industrial equipment.
 
@@ -126,6 +126,10 @@ Run the app regression, RUL-trace, and temporary-database snapshot tests from th
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
 
+## Interface
+
+The Streamlit interface uses a black and dark-emerald industrial command-centre theme, with neon-green emphasis, restrained metallic borders, smooth page-entry and card interactions, and reduced-motion support. A system overview provides live artifact and held-out metric summaries. Three local industrial machine photographs are stored in `assets/` and used across overview, assessment, RUL and fleet sections without runtime network requests.
+
 ## Installation and execution
 
 Use Python 3.11 or newer. From this folder in PowerShell:
@@ -137,6 +141,30 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
+On macOS or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+streamlit run app.py
+```
+
+Then open http://localhost:8501 if the browser does not open by itself.
+
+### Data files: what is needed to run vs. to retrain
+
+To **run the app** you only need the files already in the repository: the saved models in `models/` and `data/raw/CMAPSSData/test_FD001.txt`.
+
+To **retrain** you must download the raw datasets yourself, because they are excluded from Git:
+
+- `train_baseline.py` needs `ai4i2020.csv` in the project folder ([UCI AI4I 2020](https://archive.ics.uci.edu/dataset/601/ai4i)).
+- `train_rul.py` needs `train_FD001.txt`, `test_FD001.txt` and `RUL_FD001.txt` in `data/raw/CMAPSSData/` (NASA C-MAPSS turbofan dataset).
+
+### Input checks on the classifier pages
+
+Physically impossible values (zero or negative temperatures or speed, negative torque or tool wear) are rejected. Fleet Health shows priorities in colour (red Critical, orange High, green Monitor), and an **About and Limitations** page plus a plain-language glossary explain the terms. Machine Type is case-insensitive. The Batch page has a button to download an example CSV template. Values outside the approximate range seen in the AI4I training data are accepted but flagged with a warning, because the score there is an extrapolation.
+
 The app loads the existing saved model artifacts and does not train either model when launched. Ensure the classifier artifacts, RUL artifacts, and built-in FD001 telemetry file are present in their documented locations. The Streamlit app provides individual classification, batch CSV analysis, model/evaluation information, single-engine RUL estimation, and fleet prioritization. Classifier batch input must include all six listed AI4I feature columns. The classifier training script generates these classifier files:
 
 - `models/machineguard_pipeline.joblib`
@@ -144,6 +172,16 @@ The app loads the existing saved model artifacts and does not train either model
 - `models/evaluation.json`
 
 Do not load Joblib model files from untrusted sources: Joblib uses Python serialization and loading an untrusted artifact can execute code.
+
+## Deploying online (optional)
+
+The app can be hosted for free on Streamlit Community Cloud. This has not been tested on a hosted service, so check each step.
+
+1. Put the project folder on GitHub. `.venv/`, local databases and the large raw datasets are already excluded by `.gitignore`; `test_FD001.txt` and the models (about 40 MB) are kept so the built-in demo works.
+2. Sign in at share.streamlit.io with GitHub, choose **Create app**, pick the repository and branch, and set the main file to `app.py`. Under advanced settings, choose Python 3.12 or newer if offered.
+3. Know the limits of a hosted copy: saved fleet snapshots live on the server's temporary disk, so they can disappear when it restarts and are visible to every visitor of that copy. Do not upload private data.
+
+`.streamlit/config.toml` holds the theme colour and turns off usage-statistics collection.
 
 ## Limitations
 
